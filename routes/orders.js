@@ -123,12 +123,37 @@ router.post("/", orderRateLimiter, optionalAuth, async (req, res) => {
     const shippingPrice = wRows[0]
       ? wRows[0].shipping_price
       : parseInt(shipping) || 0;
-    const validPromoDiscount = Math.min(
+    let validPromoDiscount = Math.min(
       parseInt(promo_discount) || 0,
       calculatedSubtotal,
     );
-    const total =
-      Math.max(0, calculatedSubtotal - validPromoDiscount) + shippingPrice;
+
+    // Promo livraison : calculée côté serveur à partir du code
+    let shippingDiscount = 0;
+    if (promo_code) {
+      const { rows: pRows } = await db.query(
+        "SELECT * FROM promos WHERE code = $1 AND type = 'code'",
+        [String(promo_code).trim().toUpperCase()],
+      );
+      const promo = pRows[0];
+      if (promo && promo.value_type === "shipping") {
+        const usable =
+          promo.active === 1 &&
+          !(promo.expire_at && new Date(promo.expire_at) < new Date()) &&
+          !(promo.uses_max && promo.uses_count >= promo.uses_max) &&
+          calculatedSubtotal >= promo.min_purchase;
+        // value = 0 → livraison gratuite
+        if (usable)
+          shippingDiscount = promo.value
+            ? Math.min(promo.value, shippingPrice)
+            : shippingPrice;
+        validPromoDiscount = shippingDiscount;
+      }
+    }
+
+    const total = shippingDiscount
+      ? calculatedSubtotal + shippingPrice - shippingDiscount
+      : Math.max(0, calculatedSubtotal - validPromoDiscount) + shippingPrice;
     const orderRef = await generateRef();
 
     let userId = null;

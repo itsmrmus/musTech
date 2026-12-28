@@ -4133,6 +4133,7 @@
                     onchange="onValueTypeChange()">
                     <option value="fixed">Montant fixe (DA)</option>
                     <option value="percent">Pourcentage (%)</option>
+                    <option value="shipping">Promo livraison</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -9386,12 +9387,25 @@
         renderCheckoutItems();
       }
 
+      // Remise livraison (value = 0 → gratuite)
+      function shippingDiscountFor(promo, shipPrice) {
+        return promo.value ? Math.min(promo.value, shipPrice) : shipPrice;
+      }
+
       function updateCheckoutTotals() {
         const sub = getSubtotal();
         const shipPrice =
           parseInt(document.getElementById("wilaya-select")?.value) || 0;
+        const isShipping = checkoutAppliedPromo?.value_type === "shipping";
+        if (isShipping)
+          checkoutPromoDiscount = shippingDiscountFor(
+            checkoutAppliedPromo,
+            shipPrice,
+          );
         const discount = checkoutPromoDiscount || 0;
-        const total = Math.max(0, sub - discount) + shipPrice;
+        const total = isShipping
+          ? sub + shipPrice - discount
+          : Math.max(0, sub - discount) + shipPrice;
         const subEl = document.getElementById("checkout-subtotal");
         const totalEl = document.getElementById("order-total");
         if (subEl) subEl.textContent = sub.toLocaleString() + " DA";
@@ -9973,9 +9987,14 @@
             checkoutPromoDiscount = data.discount;
             feedback.style.color = "#1fad52";
             feedback.textContent =
-              "✅ Code appliqué ! Réduction : -" +
-              checkoutPromoDiscount.toLocaleString() +
-              " DA";
+              data.promo.value_type === "shipping"
+                ? "✅ Code appliqué ! " +
+                  (data.promo.value
+                    ? "Livraison : -" + data.promo.value.toLocaleString() + " DA"
+                    : "Livraison gratuite")
+                : "✅ Code appliqué ! Réduction : -" +
+                  checkoutPromoDiscount.toLocaleString() +
+                  " DA";
             const labelEl = document.getElementById("checkout-promo-label");
             if (labelEl) labelEl.textContent = "🏷️ " + code;
           }
@@ -11984,7 +12003,11 @@
               })
             : "♾️ Sans limite";
           const discountLabel =
-            p.value_type === "percent"
+            p.value_type === "shipping"
+              ? p.value
+                ? "🚚 Livraison -" + p.value.toLocaleString() + " DA"
+                : "🚚 Livraison gratuite"
+              : p.value_type === "percent"
               ? p.value +
                 "%" +
                 (p.max_discount
@@ -12030,7 +12053,10 @@
         selectPromoType("code");
         document.getElementById("promo-name").value = promo?.name || "";
         document.getElementById("promo-code").value = promo?.code || "";
-        document.getElementById("promo-value").value = promo?.value ?? "";
+        document.getElementById("promo-value").value =
+          promo?.value_type === "shipping" && !promo.value
+            ? ""
+            : (promo?.value ?? "");
         document.getElementById("promo-value-type").value =
           promo?.value_type || "fixed";
         document.getElementById("promo-max-discount").value =
@@ -12100,11 +12126,17 @@
       }
 
       function onValueTypeChange() {
-        const isPercent =
-          document.getElementById("promo-value-type").value === "percent";
-        document.getElementById("promo-value-label").textContent = isPercent
-          ? "Valeur (%) *"
-          : "Valeur (DA) *";
+        const type = document.getElementById("promo-value-type").value;
+        const isPercent = type === "percent";
+        const isShipping = type === "shipping";
+        document.getElementById("promo-value-label").textContent = isShipping
+          ? "Remise livraison (DA)"
+          : isPercent
+            ? "Valeur (%) *"
+            : "Valeur (DA) *";
+        document.getElementById("promo-value").placeholder = isShipping
+          ? "Vide = gratuite"
+          : "500";
         document.getElementById("promo-max-discount-wrap").style.display =
           isPercent ? "" : "none";
       }
@@ -12150,14 +12182,20 @@
           value: parseInt(document.getElementById("promo-value").value) || 0,
           value_type: document.getElementById("promo-value-type").value,
           max_discount:
-            document.getElementById("promo-max-discount").value || null,
+            document.getElementById("promo-value-type").value === "percent"
+              ? document.getElementById("promo-max-discount").value || null
+              : null,
           min_purchase:
             parseInt(document.getElementById("promo-min-purchase").value) || 0,
           uses_max: getUsesMax(),
           expire_at: document.getElementById("promo-expire").value || null,
           active: 1,
         };
-        if (!payload.name || payload.value <= 0) {
+        const valueMissing =
+          payload.value_type === "shipping"
+            ? payload.value < 0
+            : payload.value <= 0;
+        if (!payload.name || valueMissing) {
           showToast("Remplissez tous les champs obligatoires");
           return;
         }

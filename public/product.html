@@ -1972,10 +1972,17 @@
         }
         if (!itemsHtml)
           itemsHtml = `<div class="orow" style="color:var(--gray-400);">Aucun produit sélectionné</div>`;
+        const isShippingPromo = appliedPromo?.value_type === "shipping";
+        if (isShippingPromo)
+          promoDiscount = appliedPromo.value
+            ? Math.min(appliedPromo.value, shipping)
+            : shipping;
         const promoRow = promoDiscount > 0
           ? `<div class="orow" style="color:#1fad52;font-weight:700;"><span>🏷️ Code (${appliedPromo?.code})</span><span>-${promoDiscount.toLocaleString()} DA</span></div>`
           : "";
-        const finalTotal = Math.max(0, subtotal - promoDiscount) + shipping;
+        const finalTotal = isShippingPromo
+          ? subtotal + shipping - promoDiscount
+          : Math.max(0, subtotal - promoDiscount) + shipping;
         summary.innerHTML =
           itemsHtml +
           `<div class="orow"><span>Livraison ${typeLabel} (${wilayaName})</span><span>${shipping ? shipping.toLocaleString() + " DA" : "—"}</span></div>
@@ -2194,7 +2201,11 @@
             appliedPromo = data.promo;
             promoDiscount = data.discount;
             feedback.style.color = "#1fad52";
-            feedback.textContent = "✅ Code appliqué ! Réduction : -" + promoDiscount.toLocaleString() + " DA";
+            feedback.textContent = data.promo.value_type === "shipping"
+              ? "✅ Code appliqué ! " + (data.promo.value
+                  ? "Livraison : -" + data.promo.value.toLocaleString() + " DA"
+                  : "Livraison gratuite")
+              : "✅ Code appliqué ! Réduction : -" + promoDiscount.toLocaleString() + " DA";
             updateOrderSummaryFromCart();
           }
         } catch(e) {

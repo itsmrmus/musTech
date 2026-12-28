@@ -30,6 +30,13 @@ async function initPromos() {
       created_at    TIMESTAMP NOT NULL DEFAULT NOW()
     );
   `);
+
+  // Autorise le type de remise "shipping" (promo livraison) sur les tables existantes
+  await db.query(`
+    ALTER TABLE promos DROP CONSTRAINT IF EXISTS promos_value_type_check;
+    ALTER TABLE promos ADD CONSTRAINT promos_value_type_check
+      CHECK(value_type IN ('fixed','percent','shipping'));
+  `);
 }
 initPromos().catch(console.error);
 
@@ -177,6 +184,10 @@ router.post("/validate", async (req, res) => {
       return res.status(400).json({
         error: `Achat minimum requis : ${promo.min_purchase.toLocaleString()} DA`,
       });
+
+    // Promo livraison : le montant dépend de la wilaya, calculé au checkout
+    if (promo.value_type === "shipping")
+      return res.json({ valid: true, discount: 0, promo });
 
     let discount =
       promo.value_type === "percent"
