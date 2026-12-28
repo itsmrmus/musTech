@@ -907,6 +907,15 @@
           font-size: 0.8rem;
         }
       }
+      /* Rupture de stock : visible, flouté, non cliquable */
+      .is-out { position: relative; cursor: default !important; }
+      .is-out > * { filter: blur(3px); opacity: 0.6; }
+      .is-out::after {
+        content: "Out of stock";
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        z-index: 20; white-space: nowrap; padding: 0.5rem 1.1rem; border-radius: 999px;
+        background: #111; color: #fff; font-weight: 800; font-size: 0.9rem;
+      }
     </style>
   </head>
   <body>
@@ -1575,6 +1584,12 @@
 
           buildWilayaSelect(wilayaList);
           renderProduct();
+          if (product.status === "out_of_stock" || product.stock <= 0)
+            ["img-wrap", "real-content"].forEach((elId) => {
+              const el = document.getElementById(elId);
+              el.classList.add("is-out");
+              el.inert = true;
+            });
           loadSuggestions();
           renderReviews();
           updateFavBtn();
@@ -2401,7 +2416,7 @@
 
         // Build suggestion cards HTML
         suggestionsList.innerHTML = suggestions.map(prod => `
-          <div class="suggestion-card" onclick="goToProduct(${prod.id})">
+          <div class="suggestion-card ${prod.status === 'out_of_stock' || prod.stock <= 0 ? 'is-out' : ''}" ${prod.status === 'out_of_stock' || prod.stock <= 0 ? 'inert' : ''} onclick="goToProduct(${prod.id})">
             <div class="suggestion-img-wrap">
               ${prod.images && prod.images.length > 0 
                 ? `<img src="${prod.images[0]}" alt="${prod.name}" />` 

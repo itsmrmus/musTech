@@ -1898,6 +1898,15 @@
       body {
         background: var(--gray-50);
       }
+      /* Rupture de stock : visible, flouté, non cliquable */
+      .is-out { position: relative; cursor: default !important; }
+      .is-out > * { filter: blur(3px); opacity: 0.6; }
+      .is-out::after {
+        content: "Out of stock";
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        z-index: 20; white-space: nowrap; padding: 0.5rem 1.1rem; border-radius: 999px;
+        background: #111; color: #fff; font-weight: 800; font-size: 0.9rem;
+      }
     </style>
   </head>
   <body>
@@ -4956,7 +4965,7 @@
           </button>
           ${rank > 0 ? `<span class="pin-rank-badge">${rank}</span>` : ""}`;
         return `
-  <div class="product-card" data-cat="${p.cat}" data-name="${(p.name || "").replace(/"/g, "&quot;")}" onclick="window.location.href='${productURL(p)}'" style="cursor:pointer;">
+  <div class="product-card ${isOutOfStock ? "is-out" : ""}" ${isOutOfStock ? "inert" : ""} data-cat="${p.cat}" data-name="${(p.name || "").replace(/"/g, "&quot;")}" onclick="window.location.href='${productURL(p)}'" style="cursor:pointer;">
     <div class="product-img" id="card-img-${p.id}">
       ${badgeHTML}
       ${stockBadgeHTML}
@@ -5398,13 +5407,12 @@
           <td>${p.price.toLocaleString()} DA</td>
           <td>${p.stock > 0 ? p.stock : `<span style="color:#e53e3e;font-weight:700;">${p.stock}</span>`}</td>
           <td>
-            <button onclick="toggleProductStock(${p.id}, ${p.stock})" style="border:none;cursor:pointer;padding:0.3rem 0.75rem;border-radius:20px;font-size:0.78rem;font-weight:700;background:${p.stock <= 0 ? "#fee2e2" : "var(--green-light)"};color:${p.stock <= 0 ? "#e53e3e" : "var(--green)"};">
+            <button onclick="${p.stock > 0 ? `toggleProductStock(${p.id}, ${p.stock})` : `setDiscontinued(${p.id}, true)`}" style="border:none;cursor:pointer;padding:0.3rem 0.75rem;border-radius:20px;font-size:0.78rem;font-weight:700;background:${p.stock <= 0 ? "#fee2e2" : "var(--green-light)"};color:${p.stock <= 0 ? "#e53e3e" : "var(--green)"};">
               ${p.stock <= 0 ? `○ Out of Stock (${p.stock})` : "● En stock"}
             </button>
           </td>
           <td><div class="action-btns">
             <button class="action-btn action-edit" onclick="openEditProduct(${p.id})">Modifier</button>
-            <button class="action-btn action-del" onclick="setDiscontinued(${p.id}, true)">Discontinued</button>
             <button class="action-btn action-del" onclick="deleteProduct(${p.id})">Supprimer</button>
           </div></td>
         </tr>`,
@@ -5848,6 +5856,7 @@
           fd.append("name", p.name);
           fd.append("cat", p.cat || "");
           fd.append("price", p.price);
+          if (p.oldPrice) fd.append("old_price", p.oldPrice);
           fd.append("variants", JSON.stringify(p.variants || ["Standard"]));
           fd.append(
             "variant_prices",
@@ -6995,11 +7004,6 @@
 
       // ── PRODUITS ARRÊTÉS (cachés aux clients) ────────────────
       async function setDiscontinued(id, discontinued) {
-        if (
-          discontinued &&
-          !confirm("Cacher ce produit aux clients (discontinued) ?")
-        )
-          return;
         try {
           await apiFetch("/products/" + id + "/discontinued", {
             method: "PATCH",
@@ -7007,6 +7011,10 @@
           });
           showToast(discontinued ? "Produit caché" : "Produit réaffiché");
           await populateAdminTables();
+          // Retour à "En stock" : remettre du stock s'il était à zéro
+          const p = PRODUCTS.find((x) => x.id === id);
+          if (!discontinued && p && p.stock <= 0)
+            await toggleProductStock(id, 0);
           populateProducts();
         } catch (e) {
           showToast("Erreur: " + e.message);
@@ -7026,8 +7034,8 @@
                 <td>${p.cat}</td>
                 <td>${p.price.toLocaleString()} DA</td>
                 <td>${p.stock}</td>
-                <td><span style="color:#e53e3e;font-weight:700;">Discontinued</span></td>
-                <td><button class="action-btn action-edit" onclick="setDiscontinued(${p.id}, false)">Réafficher</button></td>`;
+                <td><button onclick="setDiscontinued(${p.id}, false)" style="border:none;cursor:pointer;padding:0.3rem 0.75rem;border-radius:20px;font-size:0.78rem;font-weight:700;background:#e5e7eb;color:#4b5563;">✕ Discontinued</button></td>
+                <td></td>`;
             });
         } catch (e) {
           console.error("Produits arrêtés", e);
@@ -8504,7 +8512,9 @@
 
       function getCarouselItems() {
         if (PRODUCTS.length === 0) return [];
-        return PRODUCTS.map((p) => ({
+        return PRODUCTS.filter(
+          (p) => p.status !== "out_of_stock" && p.stock > 0,
+        ).map((p) => ({
           icon: p.icon,
           img: p.img,
           badge: p.cat,
