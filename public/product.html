@@ -1584,7 +1584,7 @@
 
           buildWilayaSelect(wilayaList);
           renderProduct();
-          if (product.status === "out_of_stock" || product.stock <= 0)
+          if (product.status === "discontinued")
             ["img-wrap", "real-content"].forEach((elId) => {
               const el = document.getElementById(elId);
               el.classList.add("is-out");
@@ -2416,7 +2416,7 @@
 
         // Build suggestion cards HTML
         suggestionsList.innerHTML = suggestions.map(prod => `
-          <div class="suggestion-card ${prod.status === 'out_of_stock' || prod.stock <= 0 ? 'is-out' : ''}" ${prod.status === 'out_of_stock' || prod.stock <= 0 ? 'inert' : ''} onclick="goToProduct(${prod.id})">
+          <div class="suggestion-card ${prod.status === 'discontinued' ? 'is-out' : ''}" ${prod.status === 'discontinued' ? 'inert' : ''} onclick="goToProduct(${prod.id})">
             <div class="suggestion-img-wrap">
               ${prod.images && prod.images.length > 0 
                 ? `<img src="${prod.images[0]}" alt="${prod.name}" />` 

@@ -4946,10 +4946,7 @@
         const badgeHTML = p.badge
           ? `<span class="product-badge ${p.badge === "Sale" ? "sale" : ""}">${p.badge}</span>`
           : "";
-        const isOutOfStock = p.status === "out_of_stock" || p.stock <= 0;
-        const stockBadgeHTML = isOutOfStock
-          ? `<span class="product-badge out-of-stock" style="top:${p.badge ? "38px" : "10px"}">Rupture</span>`
-          : "";
+        const isDiscontinued = p.status === "discontinued";
         const oldPriceHTML = p.oldPrice
           ? `<span class="price-old" id="old-price-${p.id}">${p.oldPrice.toLocaleString()} DA</span>`
           : "";
@@ -4965,10 +4962,9 @@
           </button>
           ${rank > 0 ? `<span class="pin-rank-badge">${rank}</span>` : ""}`;
         return `
-  <div class="product-card ${isOutOfStock ? "is-out" : ""}" ${isOutOfStock ? "inert" : ""} data-cat="${p.cat}" data-name="${(p.name || "").replace(/"/g, "&quot;")}" onclick="window.location.href='${productURL(p)}'" style="cursor:pointer;">
+  <div class="product-card ${isDiscontinued ? "is-out" : ""}" ${isDiscontinued ? "inert" : ""} data-cat="${p.cat}" data-name="${(p.name || "").replace(/"/g, "&quot;")}" onclick="window.location.href='${productURL(p)}'" style="cursor:pointer;">
     <div class="product-img" id="card-img-${p.id}">
       ${badgeHTML}
-      ${stockBadgeHTML}
       ${pinBtnHTML}
       <button class="product-wishlist" title="Favoris" id="wish-${p.id}" onclick="event.stopPropagation();toggleFavorite(${p.id},this)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -4987,7 +4983,7 @@
           <span class="price-main" id="price-${p.id}">${p.variantPrices[0].toLocaleString()} DA</span>
           ${oldPriceHTML}
         </div>
-        <button class="btn-add" onclick="event.stopPropagation();addToCart(${p.id})" title="Ajouter au panier" ${isOutOfStock ? "disabled" : ""}>
+        <button class="btn-add" onclick="event.stopPropagation();addToCart(${p.id})" title="Ajouter au panier" ${isDiscontinued ? "disabled" : ""}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
         </button>
       </div>
@@ -5407,8 +5403,8 @@
           <td>${p.price.toLocaleString()} DA</td>
           <td>${p.stock > 0 ? p.stock : `<span style="color:#e53e3e;font-weight:700;">${p.stock}</span>`}</td>
           <td>
-            <button onclick="${p.stock > 0 ? `toggleProductStock(${p.id}, ${p.stock})` : `setDiscontinued(${p.id}, true)`}" style="border:none;cursor:pointer;padding:0.3rem 0.75rem;border-radius:20px;font-size:0.78rem;font-weight:700;background:${p.stock <= 0 ? "#fee2e2" : "var(--green-light)"};color:${p.stock <= 0 ? "#e53e3e" : "var(--green)"};">
-              ${p.stock <= 0 ? `○ Out of Stock (${p.stock})` : "● En stock"}
+            <button onclick="${p.status === "discontinued" ? `setDiscontinued(${p.id}, false)` : p.stock > 0 ? `toggleProductStock(${p.id}, ${p.stock})` : `setDiscontinued(${p.id}, true)`}" style="border:none;cursor:pointer;padding:0.3rem 0.75rem;border-radius:20px;font-size:0.78rem;font-weight:700;background:${p.stock <= 0 ? "#fee2e2" : "var(--green-light)"};color:${p.stock <= 0 ? "#e53e3e" : "var(--green)"};">
+              ${p.status === "discontinued" ? "✕ Discontinued" : p.stock <= 0 ? `○ Out of Stock (${p.stock})` : "● En stock"}
             </button>
           </td>
           <td><div class="action-btns">
@@ -5417,7 +5413,6 @@
           </div></td>
         </tr>`,
             ).join("");
-            appendDiscontinuedRows(t4);
             t4.querySelectorAll(".img-hover-overlay").forEach((ov) => {
               ov.parentElement.addEventListener(
                 "mouseenter",
@@ -7021,27 +7016,6 @@
         }
       }
 
-      async function appendDiscontinuedRows(tbody) {
-        try {
-          const all = await apiFetch("/products/admin/all");
-          tbody.querySelectorAll(".discontinued-row").forEach((r) => r.remove());
-          all
-            .filter((p) => p.status === "discontinued")
-            .forEach((p) => {
-              const row = tbody.insertRow();
-              row.className = "discontinued-row";
-              row.innerHTML = `<td style="opacity:0.6;font-weight:600;">${p.name}</td>
-                <td>${p.cat}</td>
-                <td>${p.price.toLocaleString()} DA</td>
-                <td>${p.stock}</td>
-                <td><button onclick="setDiscontinued(${p.id}, false)" style="border:none;cursor:pointer;padding:0.3rem 0.75rem;border-radius:20px;font-size:0.78rem;font-weight:700;background:#e5e7eb;color:#4b5563;">✕ Discontinued</button></td>
-                <td></td>`;
-            });
-        } catch (e) {
-          console.error("Produits arrêtés", e);
-        }
-      }
-
       function showAdminTab(tab, el) {
         document
           .querySelectorAll(".admin-tab")
@@ -7650,7 +7624,7 @@
         document.getElementById("pm-qty").textContent = 1;
         document.getElementById("pm-stock").textContent =
           p.stock <= 0
-            ? `✗ Out of Stock (${p.stock})`
+            ? ""
             : p.stock > 10
               ? `✓ En stock (${p.stock})`
               : `⚠ Stock limité (${p.stock})`;
@@ -8513,7 +8487,7 @@
       function getCarouselItems() {
         if (PRODUCTS.length === 0) return [];
         return PRODUCTS.filter(
-          (p) => p.status !== "out_of_stock" && p.stock > 0,
+          (p) => p.status !== "discontinued",
         ).map((p) => ({
           icon: p.icon,
           img: p.img,

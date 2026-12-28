@@ -65,8 +65,7 @@ function parseProduct(row) {
 router.get("/", async (req, res) => {
   try {
     const { cat, search } = req.query;
-    let query =
-      "SELECT * FROM products WHERE active = 1 AND status <> 'discontinued'";
+    let query = "SELECT * FROM products WHERE active = 1";
     const params = [];
     if (cat && cat !== "all") {
       params.push(`%${cat}%`);
@@ -122,7 +121,7 @@ router.get("/admin/all", adminMiddleware, async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const { rows } = await db.query(
-      "SELECT * FROM products WHERE id = $1 AND active = 1 AND status <> 'discontinued'",
+      "SELECT * FROM products WHERE id = $1 AND active = 1",
       [req.params.id],
     );
     if (!rows[0]) return res.status(404).json({ error: "Produit non trouvé" });
