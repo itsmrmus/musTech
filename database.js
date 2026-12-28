@@ -105,6 +105,11 @@ async function initDB() {
     ALTER TABLE products ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'in_stock';
   `);
 
+  // Commune (facultative) sur les commandes
+  await pool.query(
+    `ALTER TABLE orders ADD COLUMN IF NOT EXISTS commune TEXT;`,
+  );
+
   // ── NEW MIGRATION: Add pinned column to orders ──────────────────
   await pool.query(`
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS pinned INTEGER NOT NULL DEFAULT 0;

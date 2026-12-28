@@ -61,6 +61,7 @@ router.post("/", orderRateLimiter, optionalAuth, async (req, res) => {
       phone,
       wilaya,
       wilaya_id,
+      commune,
       address,
       notes,
       items,
@@ -166,8 +167,8 @@ router.post("/", orderRateLimiter, optionalAuth, async (req, res) => {
     }
 
     const { rows: inserted } = await db.query(
-      `INSERT INTO orders (order_ref,user_id,customer,phone,wilaya,address,items,subtotal,shipping,total,notes,promo_code,promo_discount)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+      `INSERT INTO orders (order_ref,user_id,customer,phone,wilaya,address,items,subtotal,shipping,total,notes,promo_code,promo_discount,commune)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
       [
         orderRef,
         userId,
@@ -182,6 +183,10 @@ router.post("/", orderRateLimiter, optionalAuth, async (req, res) => {
         notes ? notes.trim().substring(0, 500) : null,
         promo_code ? promo_code.trim().toUpperCase().substring(0, 20) : null,
         validPromoDiscount,
+        String(commune || "")
+          .replace(/[<>"`]/g, "")
+          .trim()
+          .substring(0, 100) || null,
       ],
     );
 

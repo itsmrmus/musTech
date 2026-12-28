@@ -5308,7 +5308,7 @@
           }
         })()}</td>
         <td>${o.customer}</td>
-        <td>${o.wilaya}</td>
+        <td>${o.wilaya}${o.commune ? `<br><small>${o.commune}</small>` : ""}</td>
         <td><strong>${(o.total || 0).toLocaleString()} DA</strong>${o.promo_code ? `<br><span style="font-size:0.68rem;color:#1fad52;font-weight:600;">🏷️ ${o.promo_code} (-${(o.promo_discount || 0).toLocaleString()} DA)</span>` : ""}</td>
         <td><span class="status-badge status-${o.status}">${statusLabel(o.status)}</span></td>
         <td><div class="action-btns">
@@ -5911,6 +5911,7 @@
       <div class="order-row"><span>Client</span><span>${o.customer}</span></div>
       <div class="order-row"><span>Téléphone</span><span>${o.phone}</span></div>
       <div class="order-row"><span>Wilaya</span><span>${o.wilaya}</span></div>
+      ${o.commune ? `<div class="order-row"><span>Commune</span><span>${o.commune}</span></div>` : ""}
       <div class="order-row"><span>Articles</span><div style="flex:1;">${itemsDisplay}</div></div>
       <div class="order-row"><span>Sous-total</span><span>${(o.subtotal || 0).toLocaleString()} DA</span></div>
       <div class="order-row"><span>Livraison</span><span>${(o.shipping || 0).toLocaleString()} DA</span></div>
@@ -7328,7 +7329,7 @@
             order_id: order.id,
             customer: order.customer,
             phone: order.phone,
-            wilaya: order.wilaya,
+            wilaya: [order.commune, order.wilaya].filter(Boolean).join(", "),
             address: order.address,
             items: itemsList,
             total: order.total,
@@ -8437,7 +8438,7 @@
               <span class="status-badge status-${o.status || "pending"}">${statusLabel(o.status || "pending")}</span>
             </div>
             <div style="font-size:0.82rem;color:var(--gray-500);margin-bottom:0.35rem;">📅 ${dateStr}</div>
-            <div style="font-size:0.82rem;color:var(--gray-700);margin-bottom:0.5rem;">📍 ${o.wilaya || "—"}</div>
+            <div style="font-size:0.82rem;color:var(--gray-700);margin-bottom:0.5rem;">📍 ${o.commune ? o.commune + ", " : ""}${o.wilaya || "—"}</div>
             <div style="margin-bottom:0.5rem;">${itemsHtml}</div>
             <div style="font-weight:800;color:var(--gray-900);font-size:1rem;">💰 ${total}</div>
           </div>`;
@@ -9093,7 +9094,7 @@
             })()}</td>
             <td>${o.customer}</td>
             <td>${o.phone || "—"}</td>
-            <td>${o.wilaya}</td>
+            <td>${o.wilaya}${o.commune ? `<br><small>${o.commune}</small>` : ""}</td>
             <td>${o.items ? o.items.length : 0}</td>
             <td><strong>${(o.total || 0).toLocaleString()} DA</strong></td>
             <td><span class="status-badge status-${o.status}">${statusLabel(o.status)}</span></td>
@@ -9263,7 +9264,7 @@
             order_ref: order.order_ref || "#MT-" + order.id,
             customer: order.customer,
             phone: order.phone,
-            wilaya: order.wilaya,
+            wilaya: [order.commune, order.wilaya].filter(Boolean).join(", "),
             items: itemsText,
             total: (order.total || 0).toLocaleString() + " DA",
             date: new Date().toLocaleString("fr-DZ"),

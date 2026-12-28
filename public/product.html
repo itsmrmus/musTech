@@ -36,6 +36,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="favicon-64.png" />
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script src="api.js"></script>
+    <script src="communes.js"></script>
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap");
       :root {
@@ -1252,6 +1253,10 @@
                 </select>
               </div>
               <div class="form-group">
+                <label class="form-label">Commune (facultatif)</label>
+                <select id="co-commune" class="form-select" disabled><option value="">Choisissez d'abord la wilaya</option></select>
+              </div>
+              <div class="form-group">
                 <label class="form-label">Mode de Livraison</label>
                 <div class="shipping-options">
                   <button
@@ -2093,6 +2098,7 @@
           customer: name || phone,
           phone: phoneNorm,
           wilaya,
+          commune: document.getElementById("co-commune").value.trim(),
           wilaya_id: wilaya_id || null,
           shipping,
           address,
@@ -2230,7 +2236,7 @@
           order_ref: order.order_ref || '#MT-' + order.id,
           customer:  order.customer,
           phone:     order.phone,
-          wilaya:    order.wilaya,
+          wilaya:    [order.commune, order.wilaya].filter(Boolean).join(", "),
           items:     itemsText,
           total:     (order.total || 0).toLocaleString() + ' DA',
           date:      new Date().toLocaleString('fr-DZ'),
