@@ -1898,15 +1898,24 @@
       body {
         background: var(--gray-50);
       }
-      /* Rupture de stock : visible, flouté, non cliquable */
-      .is-out { position: relative; cursor: default !important; }
-      .is-out > * { filter: blur(3px); opacity: 0.6; }
-      .is-out::after {
+      /* Produit indisponible : seule la photo est floutée, carte non cliquable */
+      .is-out { cursor: default !important; }
+      .product-card.is-out .product-img,
+      .suggestion-card.is-out .suggestion-img-wrap,
+      .img-wrap.is-out { position: relative; }
+      .product-card.is-out .product-img > *,
+      .suggestion-card.is-out .suggestion-img-wrap > *,
+      .img-wrap.is-out > * { filter: blur(4px); opacity: 0.6; }
+      .product-card.is-out .product-img::after,
+      .suggestion-card.is-out .suggestion-img-wrap::after,
+      .img-wrap.is-out::after {
         content: "Out of stock";
         position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-        z-index: 20; white-space: nowrap; padding: 0.5rem 1.1rem; border-radius: 999px;
-        background: #111; color: #fff; font-weight: 800; font-size: 0.9rem;
+        z-index: 20; white-space: nowrap; padding: 0.4rem 0.9rem; border-radius: 999px;
+        width: max-content; height: auto; right: auto; bottom: auto; opacity: 1; line-height: 1.4;
+        background: #111; color: #fff; font-weight: 800; font-size: 0.8rem;
       }
+      .cart-out { display: inline-block; margin-top: 0.2rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: #fee2e2; color: #dc2626; font-size: 0.72rem; font-weight: 800; }
     </style>
   </head>
   <body>

@@ -907,15 +907,24 @@
           font-size: 0.8rem;
         }
       }
-      /* Rupture de stock : visible, flouté, non cliquable */
-      .is-out { position: relative; cursor: default !important; }
-      .is-out > * { filter: blur(3px); opacity: 0.6; }
-      .is-out::after {
+      /* Produit indisponible : seule la photo est floutée, carte non cliquable */
+      .is-out { cursor: default !important; }
+      .product-card.is-out .product-img,
+      .suggestion-card.is-out .suggestion-img-wrap,
+      .img-wrap.is-out { position: relative; }
+      .product-card.is-out .product-img > *,
+      .suggestion-card.is-out .suggestion-img-wrap > *,
+      .img-wrap.is-out > * { filter: blur(4px); opacity: 0.6; }
+      .product-card.is-out .product-img::after,
+      .suggestion-card.is-out .suggestion-img-wrap::after,
+      .img-wrap.is-out::after {
         content: "Out of stock";
         position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-        z-index: 20; white-space: nowrap; padding: 0.5rem 1.1rem; border-radius: 999px;
-        background: #111; color: #fff; font-weight: 800; font-size: 0.9rem;
+        z-index: 20; white-space: nowrap; padding: 0.4rem 0.9rem; border-radius: 999px;
+        width: max-content; height: auto; right: auto; bottom: auto; opacity: 1; line-height: 1.4;
+        background: #111; color: #fff; font-weight: 800; font-size: 0.8rem;
       }
+      .cart-out { display: inline-block; margin-top: 0.2rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: #fee2e2; color: #dc2626; font-size: 0.72rem; font-weight: 800; }
     </style>
   </head>
   <body>
@@ -1585,11 +1594,11 @@
           buildWilayaSelect(wilayaList);
           renderProduct();
           if (product.status === "discontinued")
-            ["img-wrap", "real-content"].forEach((elId) => {
-              const el = document.getElementById(elId);
-              el.classList.add("is-out");
-              el.inert = true;
-            });
+          {
+            document.getElementById("img-wrap").classList.add("is-out");
+            // Pas de commande possible (aucun flou sur le texte)
+            document.getElementById("real-content").inert = true;
+          }
           loadSuggestions();
           renderReviews();
           updateFavBtn();
@@ -2531,6 +2540,7 @@
               <div style="width:48px;height:48px;background:var(--green-light);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;">${icon}</div>
               <div style="flex:1;min-width:0;">
                 <div style="font-weight:700;font-size:0.88rem;">${name}</div>
+                ${p && p.status === 'discontinued' ? '<div><span class="cart-out">Out of stock</span></div>' : ''}
                 <div style="font-size:0.75rem;color:var(--gray-500);">${variantLabel || ''} × ${item.qty}</div>
               </div>
               <div style="font-weight:700;color:var(--green-dark);font-size:0.9rem;">${lineTotal.toLocaleString()} DA</div>
