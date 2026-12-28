@@ -8006,10 +8006,12 @@
           </td>
           <td><div class="action-btns">
             <button class="action-btn action-edit" onclick="openEditProduct(${p.id})">Modifier</button>
+            <button class="action-btn action-del" onclick="setDiscontinued(${p.id}, true)">Discontinued</button>
             <button class="action-btn action-del" onclick="deleteProduct(${p.id})">Supprimer</button>
           </div></td>
         </tr>`,
             ).join("");
+            appendDiscontinuedRows(t4);
             t4.querySelectorAll(".img-hover-overlay").forEach((ov) => {
               ov.parentElement.addEventListener(
                 "mouseenter",
@@ -9626,6 +9628,47 @@
         if (el) el.classList.add("active");
       }
 
+      // ── PRODUITS ARRÊTÉS (cachés aux clients) ────────────────
+      async function setDiscontinued(id, discontinued) {
+        if (
+          discontinued &&
+          !confirm("Cacher ce produit aux clients (discontinued) ?")
+        )
+          return;
+        try {
+          await apiFetch("/products/" + id + "/discontinued", {
+            method: "PATCH",
+            body: JSON.stringify({ discontinued }),
+          });
+          showToast(discontinued ? "Produit caché" : "Produit réaffiché");
+          await populateAdminTables();
+          populateProducts();
+        } catch (e) {
+          showToast("Erreur: " + e.message);
+        }
+      }
+
+      async function appendDiscontinuedRows(tbody) {
+        try {
+          const all = await apiFetch("/products/admin/all");
+          tbody.querySelectorAll(".discontinued-row").forEach((r) => r.remove());
+          all
+            .filter((p) => p.status === "discontinued")
+            .forEach((p) => {
+              const row = tbody.insertRow();
+              row.className = "discontinued-row";
+              row.innerHTML = `<td style="opacity:0.6;font-weight:600;">${p.name}</td>
+                <td>${p.cat}</td>
+                <td>${p.price.toLocaleString()} DA</td>
+                <td>${p.stock}</td>
+                <td><span style="color:#e53e3e;font-weight:700;">Discontinued</span></td>
+                <td><button class="action-btn action-edit" onclick="setDiscontinued(${p.id}, false)">Réafficher</button></td>`;
+            });
+        } catch (e) {
+          console.error("Produits arrêtés", e);
+        }
+      }
+
       function showAdminTab(tab, el) {
         document
           .querySelectorAll(".admin-tab")
@@ -9647,6 +9690,9 @@
         if (el) el.classList.add("active");
         if (tab === "finance") renderFinanceChart();
         if (tab === "promos") loadPromos();
+        // Recharge les données pour voir les nouvelles commandes
+        if (["dashboard", "orders", "products"].includes(tab))
+          populateAdminTables();
       }
 
       function showSection(cat) {

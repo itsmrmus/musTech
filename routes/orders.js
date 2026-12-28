@@ -84,7 +84,7 @@ router.post("/", orderRateLimiter, optionalAuth, async (req, res) => {
 
     for (const item of items) {
       const { rows } = await db.query(
-        "SELECT * FROM products WHERE id = $1 AND active = 1",
+        "SELECT * FROM products WHERE id = $1 AND active = 1 AND status <> 'discontinued'",
         [parseInt(item.id)],
       );
       const product = rows[0];
@@ -367,7 +367,7 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
         const newProductStatus = totalStock <= 0 ? "out_of_stock" : "in_stock";
 
         await db.query(
-          "UPDATE products SET variant_stocks = $1, stock = $2, status = $3 WHERE id = $4",
+          "UPDATE products SET variant_stocks = $1, stock = $2, status = CASE WHEN status = 'discontinued' THEN status ELSE $3 END WHERE id = $4",
           [JSON.stringify(stocks), totalStock, newProductStatus, item.id],
         );
       }
@@ -389,7 +389,7 @@ router.put("/:id/status", adminMiddleware, async (req, res) => {
         const newProductStatus = totalStock <= 0 ? "out_of_stock" : "in_stock";
 
         await db.query(
-          "UPDATE products SET variant_stocks = $1, stock = $2, status = $3 WHERE id = $4",
+          "UPDATE products SET variant_stocks = $1, stock = $2, status = CASE WHEN status = 'discontinued' THEN status ELSE $3 END WHERE id = $4",
           [JSON.stringify(stocks), totalStock, newProductStatus, item.id],
         );
       }

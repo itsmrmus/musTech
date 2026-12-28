@@ -53,7 +53,9 @@ function parseProduct(row) {
     images: row.images ? JSON.parse(row.images) : row.img ? [row.img] : [],
     stock: variantStocks.reduce((a, b) => a + b, 0),
     status:
-      variantStocks.reduce((a, b) => a + b, 0) <= 0
+      row.status === "discontinued"
+        ? "discontinued"
+        : variantStocks.reduce((a, b) => a + b, 0) <= 0
         ? "out_of_stock"
         : row.status || "in_stock",
   };
@@ -63,7 +65,8 @@ function parseProduct(row) {
 router.get("/", async (req, res) => {
   try {
     const { cat, search } = req.query;
-    let query = "SELECT * FROM products WHERE active = 1";
+    let query =
+      "SELECT * FROM products WHERE active = 1 AND status <> 'discontinued'";
     const params = [];
     if (cat && cat !== "all") {
       params.push(`%${cat}%`);
@@ -119,7 +122,7 @@ router.get("/admin/all", adminMiddleware, async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const { rows } = await db.query(
-      "SELECT * FROM products WHERE id = $1 AND active = 1",
+      "SELECT * FROM products WHERE id = $1 AND active = 1 AND status <> 'discontinued'",
       [req.params.id],
     );
     if (!rows[0]) return res.status(404).json({ error: "Produit non trouvé" });
@@ -332,7 +335,11 @@ router.put(
           totalStock,
           badge !== undefined ? badge : ex.badge,
           description !== undefined ? description : ex.description,
-          totalStock <= 0 ? "out_of_stock" : "in_stock",
+          ex.status === "discontinued"
+            ? "discontinued"
+            : totalStock <= 0
+              ? "out_of_stock"
+              : "in_stock",
           req.params.id,
         ],
       );
@@ -377,6 +384,29 @@ router.delete("/:id", adminMiddleware, async (req, res) => {
 });
 
 // ── PATCH /api/products/reorder ── (admin) ────────────────
+router.patch("/:id/discontinued", adminMiddleware, async (req, res) => {
+  try {
+    const value = req.body.discontinued;
+    const { rows } = await db.query(
+      `UPDATE products SET status = CASE
+         WHEN $1::boolean THEN 'discontinued'
+         WHEN stock <= 0 THEN 'out_of_stock'
+         ELSE 'in_stock' END
+       WHERE id = $2 AND active = 1 RETURNING id, status`,
+      [value === true, req.params.id],
+    );
+    if (!rows[0]) return res.status(404).json({ error: "Produit non trouvé" });
+    res.json(rows[0]);
+  } catch (err) {
+    res.status(500).json({
+      error:
+        process.env.NODE_ENV === "production"
+          ? "Erreur serveur interne"
+          : err.message,
+    });
+  }
+});
+
 router.patch("/reorder", adminMiddleware, async (req, res) => {
   try {
     const { order } = req.body;

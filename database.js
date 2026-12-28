@@ -185,7 +185,8 @@ async function initDB() {
 
   // Sync status for existing products based on current stock
   await pool.query(`
-    UPDATE products SET status = CASE WHEN stock <= 0 THEN 'out_of_stock' ELSE 'in_stock' END;
+    UPDATE products SET status = CASE WHEN stock <= 0 THEN 'out_of_stock' ELSE 'in_stock' END
+    WHERE status <> 'discontinued';
   `);
 
   // Seed categories if empty
